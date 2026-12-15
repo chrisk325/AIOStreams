@@ -34,7 +34,7 @@ export GYP_DEFINES="target_arch=$NODE_ARCH v8_target_arch=$NODE_ARCH android_tar
   --dest-os=android \
   --cross-compiling \
   --openssl-no-asm \
-  --with-intl=small-icu \
+  --with-intl=full-icu \
   --without-npm \
   --without-corepack \
   --without-inspector \

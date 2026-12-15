@@ -20,7 +20,7 @@ them.
 pnpm install
 pnpm -F core build && pnpm -F server build && pnpm -F frontend build
 pnpm -F @aiostreams/embedded bundle            # out/app and out/aiostreams-server.zip
-pnpm -F @aiostreams/embedded bundle -- --with-web   # also the Jellyfin web app
+pnpm -F @aiostreams/embedded bundle -- --with-web   # also the Jellyfin web app (/web), left out by default
 ```
 
 For Android, `scripts/` cross-compiles the programs per ABI (`arm64-v8a`,
@@ -53,9 +53,15 @@ Unzip `aiostreams-server.zip` and run `node server.mjs` with:
 | `DATABASE_URI`       | `sqlite:///absolute/path/db.sqlite`; its folder holds all data and caches |
 | `ENGINE_PATH`        | The engine program; without it usenet and torrents are not streamed |
 | `IMPERSONATION_PATH` | The impersonate program; optional                                  |
+| `AIOSTREAMS_AUTH`    | `user:password`: the admin user, for the dashboard, SABnzbd, qBittorrent, WebDAV and the proxy |
+| `TZ`                 | The device's time zone; Android has no `/etc/localtime`            |
 
-Any other AIOStreams variable works as usual. The server is ready when
-`GET /api/v1/health` answers. To give the app a configuration of its own, create
+Any other AIOStreams variable works as usual, and every setting the dashboard
+offers works as on a hosted server. Node is built with full ICU, so every
+language formats as it does elsewhere. Only the FUSE library mount is missing:
+Android gives apps no FUSE, and WebDAV and NFS shares serve the same library.
+
+The server is ready when `GET /api/v1/health` answers. To give the app a configuration of its own, create
 one and install its manifest:
 
 ```sh
