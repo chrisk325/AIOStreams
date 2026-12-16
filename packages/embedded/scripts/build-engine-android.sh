@@ -5,7 +5,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/android-env.sh"
-: "${ENGINE_VERSION:?set ENGINE_VERSION, the engine's tag}"
+: "${ENGINE_VERSION:?set ENGINE_VERSION to an engine tag, such as v1.2.7}"
 OUT="${OUT:-$PWD/out/$ABI}"
 WORK="${WORK:-$PWD/work/engine-$ENGINE_VERSION}"
 mkdir -p "$OUT"
