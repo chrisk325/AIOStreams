@@ -107,7 +107,9 @@ jobs:
           ndk=$(sed -n 's/^android-ndk = "\(.*\)"/\1/p' packages/android/gradle/libs.versions.toml)
           "$sdkmanager" --install "ndk;$ndk" >/dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >>"$GITHUB_ENV"
-      - uses: actions/cache@v4
+      # Node takes over an hour to build: restore it, and save it as soon as it is
+      # built, so a later step that fails does not cost the next run that hour.
+      - uses: actions/cache/restore@v4
         id: node-cache
         with:
           path: out/${{ matrix.abi }}/libaiostreams_node.so
@@ -117,6 +119,11 @@ jobs:
         env:
           ABI: ${{ matrix.abi }}
         run: OUT="$PWD/out/$ABI" packages/embedded/scripts/build-node-android.sh
+      - uses: actions/cache/save@v4
+        if: steps.node-cache.outputs.cache-hit != 'true'
+        with:
+          path: out/${{ matrix.abi }}/libaiostreams_node.so
+          key: ${{ steps.node-cache.outputs.cache-primary-key }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
@@ -160,7 +167,7 @@ jobs:
           mkdir -p release
           cp dist/server/aiostreams-server.zip release/
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            [ -d "dist/natives-$abi" ] && cp -r "dist/natives-$abi" "release/$abi"
+            cp -r "dist/natives-$abi" "release/$abi"
           done
           version=$(jq -r '."."' .release-please-manifest.json)
           node packages/embedded/scripts/manifest.mjs release "$TAG" "${{ github.repository }}" \
