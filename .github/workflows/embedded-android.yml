@@ -4,7 +4,10 @@ name: Embedded Android runtime
 # bundle (packages/embedded), and per processor Node, the engine (usenet and
 # torrent streaming) and the impersonate helper, each a PIE executable named
 # lib*.so. Publishes them with manifest.json, which the apps pin by SHA-256.
+# A release is a pushed embedded-v* tag (built from the tagged commit), or a run by hand.
 on:
+  push:
+    tags: ['embedded-v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -123,14 +126,14 @@ jobs:
           path: out/${{ matrix.abi }}
 
   publish:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     needs: [server, natives]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -149,7 +152,7 @@ jobs:
       - name: Publish
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --prerelease --latest=false --title "Embedded Android runtime $TAG" \
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false --title "Embedded Android runtime $TAG" \
               --notes "AIOStreams, Node, the engine and impersonate for Android apps that run AIOStreams on the device. See packages/embedded/README.md."
           # The files first, so manifest.json never names one that isn't there yet.
           gh release upload "$TAG" release/aiostreams-server.zip release/*-lib*.so --clobber

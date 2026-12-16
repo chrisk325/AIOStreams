@@ -36,7 +36,7 @@ folder, the one place an app may run programs from:
 
 Each checks that its program needs no library beyond Android's own. The
 **Embedded Android runtime** workflow runs them all, smoke-tests the bundle and,
-when run by hand with a tag, publishes everything as a release with
+for a pushed `embedded-v*` tag (or a run by hand with a tag), publishes everything as a release with
 `manifest.json`, which names each file's URL, size and SHA-256. Apps pin a
 manifest and refuse files that hash differently.
 
