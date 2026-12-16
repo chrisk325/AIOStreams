@@ -23,6 +23,11 @@ cd "$WORK/src"
 # library, which its build never links (undefined android_getCpuFeatures).
 # Bionic has getauxval, so take zlib's Linux route instead.
 sed -i "s/'ARMV8_OS_ANDROID'/'ARMV8_OS_LINUX'/g" deps/zlib/zlib.gyp
+# The 32-bit builds compile V8's int64 lowering for the build machine too. It
+# calls a member template through a dependent object without `template`, which
+# clang accepts and GCC 14 rejects.
+sed -i 's/__ Tuple<Word32, Word32>(/__ template Tuple<Word32, Word32>(/' \
+  deps/v8/src/compiler/turboshaft/int64-lowering-reducer.h
 # Node's own Android setup (android_configure.py) configures for the NDK; the
 # same compilers must reach make, and libc++ is linked in, not shipped beside it.
 export CC="$CLANG" CXX="$CLANG++" AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
