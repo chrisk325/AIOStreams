@@ -28,16 +28,22 @@ sed -i "s/'ARMV8_OS_ANDROID'/'ARMV8_OS_LINUX'/g" deps/zlib/zlib.gyp
 # clang accepts and GCC 14 rejects.
 sed -i 's/__ Tuple<Word32, Word32>(/__ template Tuple<Word32, Word32>(/' \
   deps/v8/src/compiler/turboshaft/int64-lowering-reducer.h
+# V8's host tools (mksnapshot) see a Linux compiler and expect the wasm trap
+# handler, but gyp picks its sources by the build's OS, Android, and leaves them
+# out. Android gets no trap handler in V8 anyway: the host tools go without too.
+grep -q V8_NO_TRAP_HANDLER deps/v8/src/trap-handler/trap-handler.h ||
+  sed -i 's/^#if V8_HOST_ARCH_X64 && V8_TARGET_ARCH_X64 &&/#if defined(V8_NO_TRAP_HANDLER)\n#define V8_TRAP_HANDLER_SUPPORTED false\n#elif V8_HOST_ARCH_X64 \&\& V8_TARGET_ARCH_X64 \&\&/' \
+    deps/v8/src/trap-handler/trap-handler.h
 # Node's own Android setup (android_configure.py) configures for the NDK; the
 # same compilers must reach make, and libc++ is linked in, not shipped beside it.
 export CC="$CLANG" CXX="$CLANG++" AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
 # GCC 14 makes -Wtemplate-body an error, and V8's host tools trip it (older GCCs
 # ignore the -Wno- flag).
-export CC_host="gcc" CXX_host="g++ -Wno-template-body" AR_host="ar"
+export CC_host="gcc -DV8_NO_TRAP_HANDLER" CXX_host="g++ -Wno-template-body -DV8_NO_TRAP_HANDLER" AR_host="ar"
 export LDFLAGS="-static-libstdc++"
 if [ "$NODE_ARCH" = arm ]; then
   # V8's snapshot tools run on the build machine at the target's pointer width.
-  export CC_host="gcc -m32" CXX_host="g++ -m32 -Wno-template-body" LINK_host="g++ -m32"
+  export CC_host="gcc -m32 -DV8_NO_TRAP_HANDLER" CXX_host="g++ -m32 -Wno-template-body -DV8_NO_TRAP_HANDLER" LINK_host="g++ -m32"
 fi
 export GYP_DEFINES="target_arch=$NODE_ARCH v8_target_arch=$NODE_ARCH android_target_arch=$NODE_ARCH host_os=linux OS=android android_ndk_path=$ANDROID_NDK_HOME"
 ./configure \
