@@ -5,9 +5,9 @@ set -euo pipefail
 : "${ABI:?set ABI to arm64-v8a, armeabi-v7a or x86_64}"
 API="${API:-24}"
 case "$ABI" in
-  arm64-v8a) TRIPLE=aarch64-linux-android; NODE_ARCH=arm64; GOARCH=arm64; GOARM= ;;
-  armeabi-v7a) TRIPLE=armv7a-linux-androideabi; NODE_ARCH=arm; GOARCH=arm; GOARM=7 ;;
-  x86_64) TRIPLE=x86_64-linux-android; NODE_ARCH=x64; GOARCH=amd64; GOARM= ;;
+  arm64-v8a) TRIPLE=aarch64-linux-android; NODE_ARCH=arm64; GOARCH=arm64; GOARM=; RUST_TRIPLE=aarch64-linux-android ;;
+  armeabi-v7a) TRIPLE=armv7a-linux-androideabi; NODE_ARCH=arm; GOARCH=arm; GOARM=7; RUST_TRIPLE=armv7-linux-androideabi ;;
+  x86_64) TRIPLE=x86_64-linux-android; NODE_ARCH=x64; GOARCH=amd64; GOARM=; RUST_TRIPLE=x86_64-linux-android ;;
   *) echo "unsupported ABI $ABI" >&2; exit 1 ;;
 esac
 TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"

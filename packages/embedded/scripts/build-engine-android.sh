@@ -16,8 +16,7 @@ fi
 cd "$WORK"
 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=true \
   cargo ndk --target "$ABI" --platform "$API" build --release --locked -p engine
-bin=$(find target -path "*/release/aiostreams-engine" -type f -newer Cargo.toml | head -n 1)
-[ -n "$bin" ] || bin=$(find target -path "*/release/aiostreams-engine" -type f | head -n 1)
+bin="target/$RUST_TRIPLE/release/aiostreams-engine"
 "$STRIP" --strip-unneeded -o "$OUT/libaiostreams_engine.so" "$bin"
 check_needed "$OUT/libaiostreams_engine.so"
 ls -l "$OUT/libaiostreams_engine.so"
