@@ -4,10 +4,12 @@ name: Embedded Android runtime
 # bundle (packages/embedded), and per processor Node, the engine (usenet and
 # torrent streaming) and the impersonate helper, each a PIE executable named
 # lib*.so. Publishes them with manifest.json, which the apps pin by SHA-256.
-# A release is a pushed embedded-v* tag (built from the tagged commit), or a run by hand.
+# A release is a push that changes packages/embedded/release-tag, which names its tag
+# (the workflow creates the tag on the pushed commit), or a run by hand with a tag.
 on:
   push:
-    tags: ['embedded-v*']
+    paths:
+      - 'packages/embedded/release-tag'
   workflow_dispatch:
     inputs:
       tag:
@@ -42,6 +44,20 @@ env:
   API: 24
 
 jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$(tr -d '[:space:]' < packages/embedded/release-tag)}"
+          [[ "$tag" =~ ^embedded-v[0-9A-Za-z._-]+$ ]] || { echo "::error::bad tag '$tag'"; exit 1; }
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -127,13 +143,13 @@ jobs:
 
   publish:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
-    needs: [server, natives]
+    needs: [meta, server, natives]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ needs.meta.outputs.tag }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
